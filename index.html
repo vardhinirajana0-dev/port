@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Portfolio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&amp;family=Exo+2:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+  html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+  * { box-sizing: border-box; }
+
+  :root {
+    --bg-deep: #050510;
+    --surface: rgba(15, 15, 40, 0.6);
+    --text-main: #e0e6ff;
+    --accent-cyan: #00e5ff;
+    --accent-purple: #b44aff;
+  }
+
+  .app-wrapper {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    scroll-snap-type: y mandatory;
+    background: var(--bg-deep);
+  }
+
+  .page-section {
+    width: 100%;
+    min-height: 100%;
+    position: relative;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Stars canvas */
+  #starsCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Moon */
+  .moon {
+    position: absolute;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fffde7, #fdd835, #f9a825);
+    box-shadow: 0 0 40px 15px rgba(253,216,53,0.3), 0 0 80px 30px rgba(253,216,53,0.15);
+    top: 8%;
+    right: 12%;
+    z-index: 1;
+  }
+  .moon::after {
+    content: '';
+    position: absolute;
+    width: 25px; height: 25px;
+    border-radius: 50%;
+    background: rgba(245,200,50,0.3);
+    top: 20px; left: 15px;
+  }
+
+  /* Rocket */
+  .rocket {
+    position: absolute;
+    z-index: 2;
+    font-size: 28px;
+    animation: rocketFloat 12s ease-in-out infinite;
+    filter: drop-shadow(0 0 8px rgba(0,229,255,0.5));
+  }
+  .rocket-1 { top: 20%; left: -60px; animation-delay: 0s; animation-duration: 14s; }
+  .rocket-2 { top: 55%; left: -60px; animation-delay: 4s; animation-duration: 18s; }
+  .rocket-3 { top: 75%; left: -60px; animation-delay: 8s; animation-duration: 16s; }
+
+  @keyframes rocketFloat {
+    0% { transform: translateX(-60px) translateY(0) rotate(-25deg); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateX(calc(100vw + 120px)) translateY(-80px) rotate(-25deg); opacity: 0; }
+  }
+
+  /* Typing cursor */
+  .typing-cursor {
+    display: inline-block;
+    width: 3px;
+    height: 1em;
+    background: var(--accent-cyan);
+    margin-left: 4px;
+    animation: blink 0.7s step-end infinite;
+    vertical-align: text-bottom;
+    box-shadow: 0 0 8px var(--accent-cyan);
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Glow text */
+  .glow-text {
+    text-shadow: 0 0 10px var(--accent-cyan), 0 0 30px var(--accent-cyan), 0 0 60px rgba(0,229,255,0.3);
+  }
+  .glow-purple {
+    text-shadow: 0 0 10px var(--accent-purple), 0 0 30px var(--accent-purple), 0 0 60px rgba(180,74,255,0.3);
+  }
+
+  /* Glass card */
+  .glass {
+    background: rgba(15, 15, 50, 0.45);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(0, 229, 255, 0.15);
+    border-radius: 16px;
+  }
+  .glass-glow {
+    box-shadow: 0 0 20px rgba(0,229,255,0.08), inset 0 0 20px rgba(0,229,255,0.03);
+  }
+  .glass-glow:hover {
+    box-shadow: 0 0 30px rgba(0,229,255,0.18), inset 0 0 30px rgba(0,229,255,0.06);
+    border-color: rgba(0, 229, 255, 0.35);
+  }
+
+  /* Profile photo ring */
+  .photo-ring {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    padding: 4px;
+    background: conic-gradient(from 0deg, var(--accent-cyan), var(--accent-purple), var(--accent-cyan));
+    animation: ringRotate 6s linear infinite;
+    box-shadow: 0 0 30px rgba(0,229,255,0.3), 0 0 60px rgba(180,74,255,0.2);
+  }
+  @keyframes ringRotate {
+    to { background: conic-gradient(from 360deg, var(--accent-cyan), var(--accent-purple), var(--accent-cyan)); }
+  }
+  .photo-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a1a3e, #0d0d2b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Skill bar */
+  .skill-bar-bg {
+    height: 10px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+  .skill-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+    box-shadow: 0 0 12px rgba(0,229,255,0.4);
+    transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+
+  /* Enter button */
+  .enter-btn {
+    padding: 14px 48px;
+    border: 1px solid var(--accent-cyan);
+    border-radius: 50px;
+    background: rgba(0,229,255,0.08);
+    color: var(--accent-cyan);
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(0,229,255,0.15);
+  }
+  .enter-btn:hover {
+    background: rgba(0,229,255,0.18);
+    box-shadow: 0 0 40px rgba(0,229,255,0.3);
+    transform: translateY(-2px);
+  }
+
+  /* Section fade-in */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .fade-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Parallax nebula */
+  .nebula {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.15;
+    pointer-events: none;
+  }
+
+  /* Social icon glow */
+  .social-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,229,255,0.25);
+    background: rgba(0,229,255,0.06);
+    color: var(--accent-cyan);
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+  .social-icon:hover {
+    background: rgba(0,229,255,0.15);
+    box-shadow: 0 0 25px rgba(0,229,255,0.3);
+    transform: translateY(-3px);
+  }
+
+  /* Scrollbar */
+  .app-wrapper::-webkit-scrollbar { width: 6px; }
+  .app-wrapper::-webkit-scrollbar-track { background: transparent; }
+  .app-wrapper::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.2); border-radius: 3px; }
+
+  /* Nav dots */
+  .nav-dots {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .nav-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,229,255,0.4);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .nav-dot.active {
+    background: var(--accent-cyan);
+    box-shadow: 0 0 10px var(--accent-cyan);
+  }
+
+  /* Floating particles */
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particleDrift linear infinite;
+  }
+  @keyframes particleDrift {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(-300px) translateX(40px); opacity: 0; }
+  }
+
+  @media (max-width: 768px) {
+    .moon { width: 60px; height: 60px; top: 5%; right: 8%; }
+    .photo-ring { width: 130px; height: 130px; }
+    .nav-dots { right: 10px; gap: 8px; }
+    .nav-dot { width: 7px; height: 7px; }
+  }
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <canvas id="starsCanvas"></canvas><!-- Nav dots -->
+  <nav class="nav-dots" aria-label="Page navigation">
+   <button class="nav-dot active" data-section="0" aria-label="Landing"></button> <button class="nav-dot" data-section="1" aria-label="Intro"></button> <button class="nav-dot" data-section="2" aria-label="Profile"></button> <button class="nav-dot" data-section="3" aria-label="Skills"></button> <button class="nav-dot" data-section="4" aria-label="Projects"></button> <button class="nav-dot" data-section="5" aria-label="Contact"></button> <button class="nav-dot" data-section="6" aria-label="Thank You"></button>
+  </nav>
+  <div class="app-wrapper" id="appWrapper">
+   <!-- SECTION 0: Landing -->
+   <section class="page-section" id="sec0">
+    <div class="moon"></div>
+    <div class="nebula" style="width:500px;height:500px;background:var(--accent-purple);top:-10%;left:-15%;"></div>
+    <div class="nebula" style="width:400px;height:400px;background:var(--accent-cyan);bottom:-10%;right:-10%;"></div>
+    <div class="relative z-10 text-center px-6">
+     <h1 id="typingName" class="glow-text" style="font-family:'Orbitron',sans-serif;font-size:clamp(2rem,6vw,4.5rem);font-weight:800;color:var(--text-main);min-height:1.2em;"><span id="typedText"></span><span class="typing-cursor"></span></h1>
+     <p id="heroSubtitle" class="mt-4" style="font-family:'Exo 2',sans-serif;font-size:clamp(0.9rem,2.5vw,1.2rem);color:rgba(224,230,255,0.6);letter-spacing:4px;text-transform:uppercase;">Creative Developer &amp; Designer</p>
+     <div class="mt-10">
+      <button class="enter-btn" id="enterBtn" aria-label="Enter portfolio"> <span style="display:inline-flex;align-items:center;gap:8px;">Explore <i data-lucide="arrow-right" style="width:18px;height:18px;"></i></span> </button>
+     </div>
+    </div>
+   </section><!-- SECTION 1: Intro -->
+   <section class="page-section" id="sec1">
+    <div class="rocket rocket-1">
+     🚀
+    </div>
+    <div class="rocket rocket-2">
+     🚀
+    </div>
+    <div class="nebula" style="width:600px;height:600px;background:#7c4dff;top:10%;right:-20%;"></div>
+    <div class="relative z-10 text-center px-6 fade-up" style="max-width:700px;">
+     <div style="font-size:48px;margin-bottom:16px;">
+      🌌
+     </div>
+     <h2 class="glow-purple" style="font-family:'Orbitron',sans-serif;font-size:clamp(1.5rem,4vw,2.5rem);font-weight:700;color:var(--text-main);">Welcome to My Universe</h2>
+     <p class="mt-6" style="font-family:'Exo 2',sans-serif;font-size:clamp(0.95rem,2vw,1.15rem);color:rgba(224,230,255,0.7);line-height:1.8;">I'm a passionate developer who transforms ideas into digital experiences. Journey through the cosmos of my work, skills, and creative ventures. Every pixel tells a story, every line of code builds a galaxy.</p>
+     <div class="mt-8 flex justify-center gap-3 flex-wrap">
+      <span class="glass px-4 py-2" style="font-family:'Exo 2',sans-serif;font-size:13px;color:var(--accent-cyan);">✦ Developer</span> <span class="glass px-4 py-2" style="font-family:'Exo 2',sans-serif;font-size:13px;color:var(--accent-purple);">✦ Designer</span> <span class="glass px-4 py-2" style="font-family:'Exo 2',sans-serif;font-size:13px;color:var(--accent-cyan);">✦ Creator</span>
+     </div>
+    </div>
+   </section><!-- SECTION 2: Profile -->
+   <section class="page-section" id="sec2">
+    <div class="moon" style="top:6%;right:8%;width:70px;height:70px;opacity:0.6;"></div>
+    <div class="nebula" style="width:500px;height:500px;background:var(--accent-cyan);top:-15%;left:50%;transform:translateX(-50%);"></div>
+    <div class="relative z-10 text-center px-6 fade-up" style="max-width:600px;width:100%;">
+     <div class="photo-ring mx-auto">
+      <div class="photo-inner">
+       <svg width="80" height="80" viewbox="0 0 24 24" fill="none" stroke="rgba(0,229,255,0.5)" stroke-width="1.2">
+        <circle cx="12" cy="8" r="4" /><path d="M20 21a8 8 0 1 0-16 0" />
+       </svg>
+      </div>
+     </div>
+     <h2 id="profileNameDisplay" class="mt-6 glow-text" style="font-family:'Orbitron',sans-serif;font-size:clamp(1.3rem,3.5vw,2rem);font-weight:700;color:var(--text-main);">Alex Cosmo</h2>
+     <p class="mt-1" style="font-family:'Exo 2',sans-serif;font-size:14px;color:rgba(224,230,255,0.5);letter-spacing:2px;text-transform:uppercase;">Full Stack Developer</p>
+     <div class="glass glass-glow mt-8 p-6 text-left" style="display:grid;grid-template-columns:auto 1fr;gap:12px 20px;align-items:center;">
+      <span style="color:var(--accent-cyan);"><i data-lucide="user" style="width:18px;height:18px;"></i></span>
+      <div>
+       <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+        Name
+       </div>
+       <div id="profileNameDetail" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+        Rajana Vishnu Vardhini
+       </div>
+      </div><span style="color:var(--accent-cyan);"><i data-lucide="calendar" style="width:18px;height:18px;"></i></span>
+      <div>
+       <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+        Date of Birth
+       </div>
+       <div id="profileDobDetail" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+        May 04, 2005
+       </div>
+      </div><span style="color:var(--accent-cyan);"><i data-lucide="mail" style="width:18px;height:18px;"></i></span>
+      <div>
+       <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+        Email
+       </div>
+       <div id="profileEmailDetail" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+        vardhinirajana0@gmail.com
+       </div>
+      </div><span style="color:var(--accent-cyan);"><i data-lucide="phone" style="width:18px;height:18px;"></i></span>
+      <div>
+       <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+        Phone
+       </div>
+       <div id="profilePhoneDetail" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+        +91 8143690428
+       </div>
+      </div><span style="color:var(--accent-cyan);"><i data-lucide="map-pin" style="width:18px;height:18px;"></i></span>
+      <div>
+       <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+        Location
+       </div>
+       <div id="profileLocationDetail" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+        Pudi R&R colony,Atchutapuram, Visakhapatnam, Andhra Pradesh,India 531011
+       </div>
+      </div><span style="color:var(--accent-cyan);"><i data-lucide="book-open" style="width:18px;height:18px;"></i></span>
+      <div>
+       <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+        Education
+       </div>
+       <div id="profileEducationDetail" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+        B.Tech Computer Science and Engineering, Bonam Venkata Chalamayya Engineering college
+       </div>
+      </div>
+     </div>
+    </div>
+   </section><!-- SECTION 3: Skills -->
+   <section class="page-section" id="sec3">
+    <div class="nebula" style="width:500px;height:500px;background:var(--accent-purple);bottom:-10%;left:-15%;"></div>
+    <div class="nebula" style="width:400px;height:400px;background:var(--accent-cyan);top:-10%;right:-10%;"></div>
+    <div class="relative z-10 px-6 fade-up" style="max-width:650px;width:100%;">
+     <h2 class="text-center glow-text" style="font-family:'Orbitron',sans-serif;font-size:clamp(1.3rem,3.5vw,2rem);font-weight:700;color:var(--text-main);">Skills &amp; Expertise</h2>
+     <p class="text-center mt-2 mb-8" style="font-family:'Exo 2',sans-serif;font-size:14px;color:rgba(224,230,255,0.5);">Technologies I work with</p>
+     <div class="space-y-5" id="skillsContainer">
+      <!-- Skills injected by JS -->
+     </div>
+    </div>
+   </section><!-- SECTION 4: Projects -->
+   <section class="page-section" id="sec4" style="padding:40px 0;">
+    <div class="nebula" style="width:600px;height:600px;background:#e040fb;top:5%;left:-20%;"></div>
+    <div class="relative z-10 px-6 fade-up" style="max-width:900px;width:100%;">
+     <h2 class="text-center glow-purple" style="font-family:'Orbitron',sans-serif;font-size:clamp(1.3rem,3.5vw,2rem);font-weight:700;color:var(--text-main);">Projects</h2>
+     <p class="text-center mt-2 mb-8" style="font-family:'Exo 2',sans-serif;font-size:14px;color:rgba(224,230,255,0.5);">Crafted with passion</p>
+     <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));" id="projectsGrid">
+      <!-- Projects injected by JS -->
+     </div>
+    </div>
+   </section><!-- SECTION 5: Contact -->
+   <section class="page-section" id="sec5">
+    <div class="moon" style="top:8%;left:10%;width:60px;height:60px;opacity:0.5;"></div>
+    <div class="nebula" style="width:500px;height:500px;background:var(--accent-cyan);top:20%;right:-20%;"></div>
+    <div class="relative z-10 text-center px-6 fade-up" style="max-width:550px;width:100%;">
+     <h2 class="glow-text" style="font-family:'Orbitron',sans-serif;font-size:clamp(1.3rem,3.5vw,2rem);font-weight:700;color:var(--text-main);">Get in Touch</h2>
+     <p class="mt-2 mb-8" style="font-family:'Exo 2',sans-serif;font-size:14px;color:rgba(224,230,255,0.5);">Let's create something amazing together</p>
+     <div class="glass glass-glow p-6 text-left space-y-5">
+      <div class="flex items-center gap-4">
+       <div class="social-icon"><i data-lucide="mail" style="width:20px;height:20px;"></i>
+       </div>
+       <div>
+        <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+         Email
+        </div>
+        <div id="contactEmailDisplay" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+         vardhinirajana0@gmail.com
+        </div>
+       </div>
+      </div>
+      <div class="flex items-center gap-4">
+       <div class="social-icon"><i data-lucide="phone" style="width:20px;height:20px;"></i>
+       </div>
+       <div>
+        <div style="font-family:'Exo 2',sans-serif;font-size:11px;color:rgba(224,230,255,0.4);text-transform:uppercase;letter-spacing:1px;">
+         Phone
+        </div>
+        <div id="contactPhoneDisplay" style="font-family:'Exo 2',sans-serif;font-size:15px;color:var(--text-main);">
+         +91 8143690428
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="mt-8 flex justify-center gap-4">
+      <div class="social-icon"><i data-lucide="github" style="width:22px;height:22px;"></i>
+      </div>
+      <div class="social-icon"><i data-lucide="linkedin" style="width:22px;height:22px;"></i>
+      </div>
+      <div class="social-icon"><i data-lucide="twitter" style="width:22px;height:22px;"></i>
+      </div>
+      <div class="social-icon"><i data-lucide="instagram" style="width:22px;height:22px;"></i>
+      </div>
+     </div>
+    </div>
+   </section><!-- SECTION 6: Thank You -->
+   <section class="page-section" id="sec6">
+    <div class="rocket rocket-1" style="animation-duration:20s;">
+     🚀
+    </div>
+    <div class="rocket rocket-3" style="animation-duration:22s;animation-delay:3s;">
+     🚀
+    </div>
+    <div class="moon" style="top:10%;left:15%;width:80px;height:80px;opacity:0.7;"></div>
+    <div class="nebula" style="width:600px;height:600px;background:var(--accent-purple);top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+    <div class="relative z-10 text-center px-6 fade-up">
+     <div style="font-size:56px;margin-bottom:16px;animation:float 3s ease-in-out infinite;">
+      ✨
+     </div>
+     <h2 id="thankYouDisplay" class="glow-text" style="font-family:'Orbitron',sans-serif;font-size:clamp(1.5rem,4.5vw,2.8rem);font-weight:800;color:var(--text-main);line-height:1.3;">Thank you for visiting<br>
+       my portfolio</h2>
+     <p class="mt-4" style="font-family:'Exo 2',sans-serif;font-size:clamp(0.9rem,2vw,1.1rem);color:rgba(224,230,255,0.5);">May the code be with you 🌟</p>
+     <div class="mt-8">
+      <button class="enter-btn" onclick="document.getElementById('appWrapper').scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top"> <span style="display:inline-flex;align-items:center;gap:8px;"><i data-lucide="arrow-up" style="width:18px;height:18px;"></i> Back to Top</span> </button>
+     </div>
+    </div>
+   </section>
+  </div>
+  <style>
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+</style>
+  <script>
+// --- Stars Canvas ---
+(function() {
+  const canvas = document.getElementById('starsCanvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  const STAR_COUNT = 200;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < STAR_COUNT; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.3,
+      a: Math.random(),
+      da: (Math.random() - 0.5) * 0.02
+    });
+  }
+
+  function drawStars() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      s.a += s.da;
+      if (s.a > 1 || s.a < 0.1) s.da *= -1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(200, 220, 255, ${s.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(drawStars);
+  }
+  drawStars();
+})();
+
+// --- Skills Data ---
+const skillsData = [
+  { name: 'JavaScript', pct: 92 },
+  { name: 'Python', pct: 85 },
+  { name: 'React / Vue', pct: 88 },
+  { name: 'Node.js', pct: 80 },
+  { name: 'HTML / CSS', pct: 95 },
+  { name: 'Database & SQL', pct: 78 },
+  { name: 'Git & DevOps', pct: 75 },
+];
+
+function renderSkills() {
+  const c = document.getElementById('skillsContainer');
+  c.innerHTML = '';
+  skillsData.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.innerHTML = `
+      <div class="flex justify-between mb-1" style="font-family:'Exo 2',sans-serif;">
+        <span style="font-size:14px;color:var(--text-main);">${s.name}</span>
+        <span style="font-size:13px;color:var(--accent-cyan);">${s.pct}%</span>
+      </div>
+      <div class="skill-bar-bg">
+        <div class="skill-bar-fill" id="skill-${i}" style="width:0%;"></div>
+      </div>
+    `;
+    c.appendChild(div);
+  });
+}
+renderSkills();
+
+// --- Projects Data ---
+const projectsData = [
+  { title: 'Nebula Dashboard', desc: 'Real-time analytics platform with interactive charts and dark mode UI.', icon: 'layout-dashboard' },
+  { title: 'StarChat App', desc: 'Messaging application with encryption and seamless user experience.', icon: 'message-circle' },
+  { title: 'Orbit CMS', desc: 'Content management system with drag-and-drop editing and templates.', icon: 'globe' },
+  { title: 'Comet CLI Tools', desc: 'Developer productivity toolkit for automated deployment workflows.', icon: 'terminal' },
+];
+
+function renderProjects() {
+  const g = document.getElementById('projectsGrid');
+  g.innerHTML = '';
+  projectsData.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'glass glass-glow p-5 transition-all duration-300';
+    card.style.cursor = 'default';
+    card.innerHTML = `
+      <div class="mb-3" style="color:var(--accent-cyan);"><i data-lucide="${p.icon}" style="width:28px;height:28px;"></i></div>
+      <h3 style="font-family:'Orbitron',sans-serif;font-size:15px;font-weight:600;color:var(--text-main);margin-bottom:8px;">${p.title}</h3>
+      <p style="font-family:'Exo 2',sans-serif;font-size:13px;color:rgba(224,230,255,0.55);line-height:1.6;">${p.desc}</p>
+    `;
+    g.appendChild(card);
+  });
+  lucide.createIcons();
+}
+renderProjects();
+
+// --- Typing Animation ---
+const defaultConfig = {
+  hero_name: 'Rajana Vishnu Vardhini',
+  hero_subtitle: 'Learing Python Full Satck Development',
+  profile_name: 'Rajana Vishnu Vardhini',
+  profile_dob: 'May 04, 2005',
+  profile_email: 'vardhinirajana0@gmail.com',
+  profile_phone: '+91 8143690428',
+  profile_location: 'pudi R&R Colony,Atchthapuram, Visakhapatnam, Andhrapradesh,India,531011',
+  profile_education: 'B.Tech Computer Science and Engineering, Bonam Venkata Chalamayya Engineering college',
+  contact_email: 'vardhinirajana0@gmail.com',
+  contact_phone: '+91 8143690428',
+  thank_you_text: 'Thank you for visiting my portfolio',
+  background_color: '#050510',
+  surface_color: 'rgba(15, 15, 50, 0.45)',
+  text_color: '#e0e6ff',
+  accent_cyan: '#00e5ff',
+  accent_purple: '#b44aff',
+  font_family: 'Orbitron',
+  font_size: 16
+};
+
+let typingTimeout;
+function typeText(text) {
+  const el = document.getElementById('typedText');
+  if (typingTimeout) clearTimeout(typingTimeout);
+  el.textContent = '';
+  let i = 0;
+  function step() {
+    if (i <= text.length) {
+      el.textContent = text.substring(0, i);
+      i++;
+      typingTimeout = setTimeout(step, 80);
+    }
+  }
+  step();
+}
+typeText(defaultConfig.hero_name);
+
+// --- Enter button ---
+document.getElementById('enterBtn').addEventListener('click', () => {
+  document.getElementById('sec1').scrollIntoView({ behavior: 'smooth' });
+});
+
+// --- Scroll observer for fade-in & skill bars ---
+const wrapper = document.getElementById('appWrapper');
+const sections = document.querySelectorAll('.page-section');
+
+function checkVisibility() {
+  const wRect = wrapper.getBoundingClientRect();
+  const wMid = wRect.top + wRect.height / 2;
+
+  sections.forEach((sec, idx) => {
+    const r = sec.getBoundingClientRect();
+    if (r.top < wMid && r.bottom > wMid) {
+      document.querySelectorAll('.nav-dot').forEach((d, di) => {
+        d.classList.toggle('active', di === idx);
+      });
+    }
+  });
+
+  // Fade ups
+  document.querySelectorAll('.fade-up').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight * 0.85) {
+      el.classList.add('visible');
+    }
+  });
+
+  // Skills animation
+  const sec3 = document.getElementById('sec3');
+  const sr = sec3.getBoundingClientRect();
+  if (sr.top < window.innerHeight * 0.8) {
+    skillsData.forEach((s, i) => {
+      const bar = document.getElementById('skill-' + i);
+      if (bar) bar.style.width = s.pct + '%';
+    });
+  }
+}
+
+wrapper.addEventListener('scroll', checkVisibility);
+setTimeout(checkVisibility, 300);
+
+// Nav dot clicks
+document.querySelectorAll('.nav-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    const idx = parseInt(dot.dataset.section);
+    sections[idx].scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+// --- Floating particles in sections ---
+function addParticles(sectionId, count, color) {
+  const sec = document.getElementById(sectionId);
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = `
+      width: ${size}px; height: ${size}px;
+      background: ${color};
+      left: ${Math.random() * 100}%;
+      bottom: ${Math.random() * 30}%;
+      animation-duration: ${Math.random() * 6 + 6}s;
+      animation-delay: ${Math.random() * 6}s;
+      opacity: 0;
+    `;
+    sec.appendChild(p);
+  }
+}
+addParticles('sec1', 15, 'rgba(0,229,255,0.4)');
+addParticles('sec3', 12, 'rgba(180,74,255,0.3)');
+addParticles('sec6', 18, 'rgba(0,229,255,0.3)');
+
+// --- Element SDK ---
+function applyConfig(config) {
+  const c = { ...defaultConfig, ...config };
+
+  // Text updates
+  document.getElementById('heroSubtitle').textContent = c.hero_subtitle;
+  document.getElementById('profileNameDisplay').textContent = c.profile_name;
+  document.getElementById('profileNameDetail').textContent = c.profile_name;
+  document.getElementById('profileDobDetail').textContent = c.profile_dob;
+  document.getElementById('profileEmailDetail').textContent = c.profile_email;
+  document.getElementById('profilePhoneDetail').textContent = c.profile_phone;
+  document.getElementById('profileLocationDetail').textContent = c.profile_location;
+  document.getElementById('profileEducationDetail').textContent = c.profile_education;
+  document.getElementById('contactEmailDisplay').textContent = c.contact_email;
+  document.getElementById('contactPhoneDisplay').textContent = c.contact_phone;
+  document.getElementById('thankYouDisplay').innerHTML = c.thank_you_text;
+
+  // Colors
+  document.documentElement.style.setProperty('--bg-deep', c.background_color);
+  document.documentElement.style.setProperty('--text-main', c.text_color);
+  document.documentElement.style.setProperty('--accent-cyan', c.accent_cyan);
+  document.documentElement.style.setProperty('--accent-purple', c.accent_purple);
+
+  // Font
+  const fontStack = c.font_family + ", 'Exo 2', sans-serif";
+  document.querySelectorAll('[style*="font-family:\'Orbitron\'"]').forEach(el => {
+    el.style.fontFamily = fontStack;
+  });
+
+  // Font size
+  const base = c.font_size || 16;
+  document.querySelectorAll('h1').forEach(el => el.style.fontSize = `${base * 2.8}px`);
+  document.querySelectorAll('h2').forEach(el => el.style.fontSize = `${base * 1.6}px`);
+}
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    const c = { ...defaultConfig, ...config };
+    // Retype name if changed
+    if (c.hero_name !== document.getElementById('typedText').textContent) {
+      typeText(c.hero_name);
+    }
+    applyConfig(config);
+  },
+  mapToCapabilities: (config) => {
+    const c = { ...defaultConfig, ...config };
+    return {
+      recolorables: [
+        {
+          get: () => c.background_color,
+          set: (v) => { c.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+        },
+        {
+          get: () => c.surface_color === defaultConfig.surface_color ? '#0f0f28' : c.surface_color,
+          set: (v) => { c.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+        },
+        {
+          get: () => c.text_color,
+          set: (v) => { c.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+        },
+        {
+          get: () => c.accent_cyan,
+          set: (v) => { c.accent_cyan = v; window.elementSdk.setConfig({ accent_cyan: v }); }
+        },
+        {
+          get: () => c.accent_purple,
+          set: (v) => { c.accent_purple = v; window.elementSdk.setConfig({ accent_purple: v }); }
+        }
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => c.font_family,
+        set: (v) => { c.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+      },
+      fontSizeable: {
+        get: () => c.font_size,
+        set: (v) => { c.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+      }
+    };
+  },
+  mapToEditPanelValues: (config) => {
+    const c = { ...defaultConfig, ...config };
+    return new Map([
+      ['hero_name', c.hero_name],
+      ['hero_subtitle', c.hero_subtitle],
+      ['profile_name', c.profile_name],
+      ['profile_dob', c.profile_dob],
+      ['profile_email', c.profile_email],
+      ['profile_phone', c.profile_phone],
+      ['profile_location', c.profile_location],
+      ['profile_education', c.profile_education],
+      ['contact_email', c.contact_email],
+      ['contact_phone', c.contact_phone],
+      ['thank_you_text', c.thank_you_text]
+    ]);
+  }
+});
+
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9dd9364003d22ce7',t:'MTc3MzcyMTI5OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
